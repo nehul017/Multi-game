@@ -1,7 +1,20 @@
 import { AppError } from '../../utils/AppError';
 
-export const SOLO_SESSION_GAMES = new Set(['block-master', 'chess', 'puzzle-world', 'jigsaw-world', 'bottle-shooter-3d']);
-export const SCORE_LEADERBOARD_GAMES = new Set(['block-master', 'puzzle-world', 'jigsaw-world', 'bottle-shooter-3d']);
+export const SOLO_SESSION_GAMES = new Set([
+  'block-master',
+  'chess',
+  'puzzle-world',
+  'jigsaw-world',
+  'bottle-shooter-3d',
+  'arrows-puzzle-escape',
+]);
+export const SCORE_LEADERBOARD_GAMES = new Set([
+  'block-master',
+  'puzzle-world',
+  'jigsaw-world',
+  'bottle-shooter-3d',
+  'arrows-puzzle-escape',
+]);
 
 export interface SoloResultInput {
   score?: unknown;
@@ -52,7 +65,8 @@ export const isSoloSessionAllowed = (gameType: string, settings: Record<string, 
     gameType === 'block-master' ||
     gameType === 'puzzle-world' ||
     gameType === 'jigsaw-world' ||
-    gameType === 'bottle-shooter-3d'
+    gameType === 'bottle-shooter-3d' ||
+    gameType === 'arrows-puzzle-escape'
   ) {
     return true;
   }
@@ -156,6 +170,37 @@ export const validateSoloResult = (gameType: string, input: SoloResultInput): Va
       throw new AppError('Score payload failed validation', 400);
     }
     if (lines >= 6 && durationMs < 2500) {
+      throw new AppError('Score payload failed validation', 400);
+    }
+    return {
+      score,
+      lines,
+      level,
+      durationMs,
+      result: 'completed',
+      reason,
+      moves,
+      captures,
+      foodEaten,
+      kills,
+      length,
+      mode,
+    };
+  }
+
+  if (gameType === 'arrows-puzzle-escape') {
+    if (level > 500 || lines > 40) {
+      throw new AppError('Score payload failed validation', 400);
+    }
+    // Client: max(100, level*100 + 400 - moves*8 + stars*120 + hearts*40)
+    const maxPlausible = level * 100 + 400 + 3 * 120 + 3 * 40;
+    if (score > maxPlausible) {
+      throw new AppError('Score payload failed validation', 400);
+    }
+    if (score > 200 && durationMs < 200) {
+      throw new AppError('Score payload failed validation', 400);
+    }
+    if (lines >= 8 && durationMs < 3000) {
       throw new AppError('Score payload failed validation', 400);
     }
     return {

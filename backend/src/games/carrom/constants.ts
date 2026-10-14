@@ -1,6 +1,6 @@
 export const CARROM_BOARD = 1000;
 export const CARROM_COIN_RADIUS = 20.4;
-export const CARROM_STRIKER_RADIUS = 27.2;
+export const CARROM_STRIKER_RADIUS = 27.2; 
 export const CARROM_POCKET_RADIUS = 41;
 export const CARROM_POCKET_INSET = 10;
 export const CARROM_BASELINE = 118;

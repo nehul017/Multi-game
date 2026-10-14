@@ -130,35 +130,8 @@ export function collapseClearedRows(
     return { board: cloneBoard(board), moves: [], affectedColumns: [] };
   }
 
-  const skip = new Set(clearedRows);
-  const width = columnCount(board);
-  const kept: number[] = [];
-  for (let y = 0; y < board.length; y += 1) {
-    if (!skip.has(y)) kept.push(y);
-  }
-
-  const pad = board.length - kept.length;
-  const next = Array.from({ length: board.length }, () => Array<PieceType | null>(width).fill(null));
-  const moves: GravityMove[] = [];
-  const affected = new Set<number>();
-
-  kept.forEach((fromY, index) => {
-    const toY = pad + index;
-    for (let x = 0; x < width; x += 1) {
-      const type = board[fromY][x];
-      next[toY][x] = type;
-      if (type && toY !== fromY) {
-        moves.push({ x, fromY, toY, type });
-        affected.add(x);
-      }
-    }
-  });
-
-  return {
-    board: next,
-    moves,
-    affectedColumns: Array.from(affected).sort((a, b) => a - b),
-  };
+  const opened = clearFilledRows(board, clearedRows);
+  return applyGravity(opened);
 }
 
 export function resolveCascade(board: (PieceType | null)[][]): CascadeResult {

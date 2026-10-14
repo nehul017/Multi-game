@@ -133,6 +133,7 @@ export const PLATFORM_GAME_SLUGS = [
   'jigsaw-world',
   'bottle-shooter-3d',
   'carrom',
+  'arrows-puzzle-escape',
 ] as const;
 
 export function isPlatformGame(slug: string): boolean {

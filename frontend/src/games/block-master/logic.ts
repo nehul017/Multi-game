@@ -627,7 +627,6 @@ export class BlockMasterEngine {
     this.falling = [];
     this.pendingBoard = null;
     this.gravityRemain = 0;
-    this.cascadeDepth += 1;
     this.beginResolution();
   }
 

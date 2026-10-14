@@ -185,7 +185,7 @@ export const simulateShot = (
     if (steps > 8 && allResting(pieces)) break;
   }
   events.push({ t: steps * DT, type: 'rest' });
-  return { pieces, events, durationMs: Math.round(steps * DT * 1000), pocketedIds: [...pocketed] };
+  return { pieces, events, durationMs: Math.round(steps * DT * 1000), pocketedIds: Array.from(pocketed) };
 };
 
 export const clampToBaseline = (

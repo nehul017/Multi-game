@@ -1,0 +1,1 @@
+export { ArrowsPuzzleEscapeApp } from './ArrowsPuzzleEscapeApp';

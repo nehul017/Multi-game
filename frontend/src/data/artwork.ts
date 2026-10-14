@@ -43,6 +43,7 @@ export const GAME_ARTWORK: Record<string, string> = {
   'jigsaw-world': '/images/games/jigsaw-world.jpg',
   'bottle-shooter-3d': '/images/games/bottle-shooter-3d.jpg',
   carrom: '/images/games/carrom.jpg',
+  'arrows-puzzle-escape': '/images/games/arrows-puzzle-escape.svg',
   'brain-challenge': '/images/games/brain-challenge.jpg',
   'color-quest': '/images/games/color-quest.jpg',
   'pixel-builder': '/images/games/pixel-builder.jpg',

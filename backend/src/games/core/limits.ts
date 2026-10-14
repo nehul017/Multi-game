@@ -128,6 +128,14 @@ export const GAME_LIMITS: Record<string, GameLimitMeta> = {
     minPlayers: 1,
     maxPlayers: 1,
   },
+  'arrows-puzzle-escape': {
+    gameId: 'arrows-puzzle-escape',
+    gameType: 'arrows-puzzle-escape',
+    name: 'Arrows – Puzzle Escape',
+    kind: 'session',
+    minPlayers: 1,
+    maxPlayers: 1,
+  },
   mindi: {
     gameId: 'mindi',
     gameType: 'mindi',

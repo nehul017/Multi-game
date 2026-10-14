@@ -65,4 +65,5 @@ export const registerBuiltInGames = (): void => {
   gameRegistry.register(GAME_LIMITS['puzzle-world']);
   gameRegistry.register(GAME_LIMITS['jigsaw-world']);
   gameRegistry.register(GAME_LIMITS['bottle-shooter-3d']);
+  gameRegistry.register(GAME_LIMITS['arrows-puzzle-escape']);
 };

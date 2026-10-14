@@ -157,7 +157,7 @@ describe('collapseClearedRows', () => {
     assert.deepEqual(result.moves, []);
   });
 
-  it('drops rows above a cleared line and keeps existing gaps', () => {
+  it('drops blocks above a cleared line without changing their order', () => {
     const result = collapseClearedRows(
       boardOf(
         [null, 'Z', null, 'J'],
@@ -175,6 +175,60 @@ describe('collapseClearedRows', () => {
       )
     );
     assert.ok(result.moves.every((move) => move.toY === move.fromY + 1));
+    assert.deepEqual(detectEmptySpaces(result.board), []);
+  });
+
+  it('fills every hole under a block after the cleared row is removed', () => {
+    const result = collapseClearedRows(
+      boardOf(
+        ['Z', null, 'J', 'L'],
+        [null, 'T', null, 'O'],
+        ['S', 'S', 'S', 'S']
+      ),
+      [2]
+    );
+    assert.deepEqual(
+      result.board,
+      boardOf(
+        [null, null, null, null],
+        [null, null, null, 'L'],
+        ['Z', 'T', 'J', 'O']
+      )
+    );
+    assert.deepEqual(result.moves, [
+      { x: 0, fromY: 0, toY: 2, type: 'Z' },
+      { x: 1, fromY: 1, toY: 2, type: 'T' },
+      { x: 2, fromY: 0, toY: 2, type: 'J' },
+      { x: 3, fromY: 0, toY: 1, type: 'L' },
+      { x: 3, fromY: 1, toY: 2, type: 'O' },
+    ]);
+    assert.deepEqual(detectEmptySpaces(result.board), []);
+  });
+
+  it('settles several gaps after multiple rows are cleared together', () => {
+    const result = collapseClearedRows(
+      boardOf(
+        ['Z', null, 'J'],
+        ['I', 'I', 'I'],
+        [null, 'T', null],
+        ['O', 'O', 'O'],
+        ['S', null, 'L']
+      ),
+      [1, 3]
+    );
+    assert.deepEqual(
+      result.board,
+      boardOf(
+        [null, null, null],
+        [null, null, null],
+        [null, null, null],
+        ['Z', null, 'J'],
+        ['S', 'T', 'L']
+      )
+    );
+    assert.deepEqual(detectEmptySpaces(result.board), []);
+    const survivors = result.board.flat().filter((cell) => cell !== null);
+    assert.deepEqual(survivors, ['Z', 'J', 'S', 'T', 'L']);
   });
 
   it('preserves block order inside each remaining row', () => {
@@ -201,7 +255,7 @@ describe('resolveCascade', () => {
     assert.deepEqual(result.waves, []);
   });
 
-  it('clears a full row then shifts remaining rows down', () => {
+  it('clears a full row, drops blocks into the gaps, then clears the line they form', () => {
     const result = resolveCascade(
       boardOf(
         ['I', 'I', null],
@@ -213,12 +267,38 @@ describe('resolveCascade', () => {
       result.board,
       boardOf(
         [null, null, null],
-        ['I', 'I', null],
-        [null, null, 'I']
+        [null, null, null],
+        [null, null, null]
       )
     );
     assert.deepEqual(result.waves[0]?.clearedRows, [2]);
-    assert.ok(result.waves[0]?.moves.length > 0);
+    assert.deepEqual(result.waves[0]?.moves, [
+      { x: 0, fromY: 0, toY: 2, type: 'I' },
+      { x: 1, fromY: 0, toY: 2, type: 'I' },
+      { x: 2, fromY: 1, toY: 2, type: 'I' },
+    ]);
+    assert.deepEqual(result.waves[1]?.clearedRows, [2]);
+    assert.deepEqual(result.waves[1]?.moves, []);
+  });
+
+  it('leaves no floating blocks when a clear does not complete another line', () => {
+    const result = resolveCascade(
+      boardOf(
+        ['Z', null, 'J', null],
+        [null, 'T', null, null],
+        ['S', 'S', 'S', 'S']
+      )
+    );
+    assert.deepEqual(
+      result.board,
+      boardOf(
+        [null, null, null, null],
+        [null, null, null, null],
+        ['Z', 'T', 'J', null]
+      )
+    );
+    assert.deepEqual(detectEmptySpaces(result.board), []);
+    assert.equal(result.waves.length, 1);
   });
 
   it('stops when the board is already stable', () => {

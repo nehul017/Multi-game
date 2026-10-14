@@ -7,11 +7,12 @@ import {
 import { AppError } from '../../utils/AppError';
 
 describe('solo result validator', () => {
-  it('allows block-master, puzzle-world, jigsaw-world, bottle-shooter-3d, and chess computer/local sessions only', () => {
+  it('allows block-master, puzzle-world, jigsaw-world, bottle-shooter-3d, arrows-puzzle-escape, and chess computer/local sessions only', () => {
     expect(isSoloSessionAllowed('block-master')).toBe(true);
     expect(isSoloSessionAllowed('puzzle-world')).toBe(true);
     expect(isSoloSessionAllowed('jigsaw-world')).toBe(true);
     expect(isSoloSessionAllowed('bottle-shooter-3d')).toBe(true);
+    expect(isSoloSessionAllowed('arrows-puzzle-escape')).toBe(true);
     expect(isSoloSessionAllowed('chess', { mode: 'computer' })).toBe(true);
     expect(isSoloSessionAllowed('chess', { mode: 'local' })).toBe(true);
     expect(isSoloSessionAllowed('chess', { mode: 'ranked' })).toBe(false);
@@ -81,6 +82,43 @@ describe('solo result validator', () => {
     ).toThrow(AppError);
     expect(() =>
       validateSoloResult('jigsaw-world', { score: 800, lines: 18, level: 2, durationMs: 20_000 })
+    ).toThrow(AppError);
+  });
+
+  it('accepts a plausible arrows-puzzle-escape score', () => {
+    const result = validateSoloResult('arrows-puzzle-escape', {
+      score: 520,
+      lines: 4,
+      level: 5,
+      moves: 6,
+      durationMs: 40_000,
+    });
+    expect(result.result).toBe('completed');
+    expect(result.score).toBe(520);
+  });
+
+  it('accepts a perfect level-1 arrows-puzzle-escape clear', () => {
+    const result = validateSoloResult('arrows-puzzle-escape', {
+      score: 972,
+      lines: 1,
+      level: 1,
+      moves: 1,
+      durationMs: 1949,
+      result: 'completed',
+    });
+    expect(result.result).toBe('completed');
+    expect(result.score).toBe(972);
+  });
+
+  it('rejects impossible arrows-puzzle-escape scores', () => {
+    expect(() =>
+      validateSoloResult('arrows-puzzle-escape', { score: 999999, lines: 4, level: 1, durationMs: 8000 })
+    ).toThrow(AppError);
+    expect(() =>
+      validateSoloResult('arrows-puzzle-escape', { score: 800, lines: 4, level: 1, durationMs: 50 })
+    ).toThrow(AppError);
+    expect(() =>
+      validateSoloResult('arrows-puzzle-escape', { score: 1100, lines: 1, level: 1, durationMs: 8000 })
     ).toThrow(AppError);
   });
 

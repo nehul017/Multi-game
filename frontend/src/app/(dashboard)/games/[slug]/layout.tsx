@@ -39,6 +39,10 @@ const GAME_META: Record<string, Metadata> = {
     title: 'Carrom Classic | Games',
     description: 'Aim, strike, cover the queen, and play first to 5 points.',
   },
+  'arrows-puzzle-escape': {
+    title: 'Arrows – Puzzle Escape | Games',
+    description: 'Untangle the arrows, find the escape route, and clear every board.',
+  },
 };
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {

@@ -155,6 +155,15 @@ export const GAME_LIMITS: Record<string, GameLimitMeta> = {
     maxPlayers: 2,
     fillBot: true,
   },
+  rummy: {
+    gameId: 'rummy',
+    gameType: 'rummy',
+    name: 'Indian Rummy',
+    kind: 'match',
+    minPlayers: 2,
+    maxPlayers: 6,
+    fillBot: true,
+  },
 };
 
 export const GAME_PLAYER_LIMITS: Record<string, { min: number; max: number }> = Object.fromEntries(

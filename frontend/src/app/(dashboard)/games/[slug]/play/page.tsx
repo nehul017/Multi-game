@@ -24,6 +24,7 @@ import { PuzzleWorldApp } from '@/games/puzzle-world';
 import { JigsawWorldApp } from '@/games/jigsaw-world';
 import { BottleShooterApp } from '@/games/bottle-shooter-3d';
 import { CarromApp } from '@/games/carrom';
+import { RummyApp } from '@/games/rummy';
 import { ArrowsPuzzleEscapeApp } from '@/games/arrows-puzzle-escape';
 import { LudoBoard } from '@/components/game/LudoBoard';
 import { QuizBattleBoard } from '@/components/game/QuizBattleBoard';
@@ -120,6 +121,9 @@ export default function PlayRoute() {
   }
   if ((params.slug as string) === 'carrom') {
     return <CarromApp variant="play" />;
+  }
+  if ((params.slug as string) === 'rummy') {
+    return <RummyApp variant="play" />;
   }
   if ((params.slug as string) === 'arrows-puzzle-escape') {
     return <ArrowsPuzzleEscapeApp variant="play" />;

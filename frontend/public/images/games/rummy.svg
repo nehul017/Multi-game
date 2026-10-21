@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Indian Rummy">
+  <defs>
+    <linearGradient id="felt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f6b45"/>
+      <stop offset="1" stop-color="#0d3b28"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#felt)"/>
+  <rect x="70" y="48" width="150" height="210" rx="16" fill="#f7f1e4" transform="rotate(-8 145 153)"/>
+  <rect x="245" y="36" width="150" height="210" rx="16" fill="#f4efe4"/>
+  <rect x="410" y="52" width="150" height="210" rx="16" fill="#f7f1e4" transform="rotate(7 485 157)"/>
+  <text x="292" y="150" font-family="Georgia, serif" font-size="64" fill="#c5342c">A</text>
+  <text x="330" y="210" font-family="Georgia, serif" font-size="64" fill="#c5342c">e</text>
+  <text x="118" y="250" font-family="Georgia, serif" font-size="28" fill="#c9a24a">Rummy</text>
+</svg>

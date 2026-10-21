@@ -128,6 +128,9 @@ export const validateGameAction = (input: ActionValidationInput): void => {
 
   if (HIGH_FREQUENCY_GAMES.has(room.gameType) || SIMULTANEOUS_TURN_GAMES.has(room.gameType)) return;
 
+  const actionName = action.type || String(action.payload?.action || '');
+  if (room.gameType === 'rummy' && (actionName === 'sort' || actionName === 'reorder')) return;
+
   const current = room.engine.getCurrentPlayer();
   if (current && current !== userId) {
     throw new GameError(GAME_ERROR_CODES.ACTION_NOT_ALLOWED, 'It is not your turn', {

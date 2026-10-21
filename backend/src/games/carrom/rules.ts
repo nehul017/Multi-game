@@ -79,6 +79,26 @@ export interface ResolvedBoard {
   matchWinner: string | null;
 }
 
+const orderedPocketIds = (
+  events: CarromShotResult['events'],
+  pocketedIds: string[]
+): string[] => {
+  const pocketed = new Set(pocketedIds);
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+  for (const event of events) {
+    if (event.type !== 'pocket' || !event.pieceId || !pocketed.has(event.pieceId) || seen.has(event.pieceId)) {
+      continue;
+    }
+    seen.add(event.pieceId);
+    ordered.push(event.pieceId);
+  }
+  for (const id of pocketedIds) {
+    if (!seen.has(id)) ordered.push(id);
+  }
+  return ordered;
+};
+
 export const resolveAfterShot = (
   board: CarromBoardState,
   playerId: string,
@@ -113,66 +133,86 @@ export const resolveAfterShot = (
   let turnKept = false;
   let boardWonBy: string | null = null;
 
+  const kindOf = (id: string) => next.pieces.find((piece) => piece.id === id)?.kind;
+  const pocketOrder = orderedPocketIds(simulated.events, simulated.pocketedIds);
+  const queenAt = pocketOrder.findIndex((id) => kindOf(id) === 'queen');
+  const ownPocketOrder = pocketOrder.filter((id) => kindOf(id) === color);
+  const queenWasPending = board.queenStatus === 'pending-cover' && board.queenPendingFor === playerId;
+  const queenAlreadyCovered = board.queenStatus === 'covered';
+
   if (strikerPocketed) {
     foul = 'striker-pocketed';
     foulMessage = 'Foul — striker pocketed';
     for (const piece of ownPocketed) returnPieceToBoard(next.pieces, piece);
-    if (queenPocketed) {
+    if (queenPocketed || queenWasPending) {
       const queen = next.pieces.find((piece) => piece.kind === 'queen');
-      if (queen) returnPieceToBoard(next.pieces, queen);
-      if (next.queenPendingFor === playerId) {
-        next.queenStatus = next.queenCoveredBy ? 'covered' : 'on-board';
-        next.queenPendingFor = null;
+      if (queen?.pocketed) returnPieceToBoard(next.pieces, queen);
+      next.queenPendingFor = null;
+      if (!queenAlreadyCovered) {
+        next.queenCoveredBy = null;
+        next.queenStatus = 'on-board';
       }
     }
     const due = dueCoinFor(next, color);
     if (due) returnPieceToBoard(next.pieces, due);
   } else {
-    if (queenPocketed) {
+    const coveredThisShot =
+      !queenAlreadyCovered &&
+      (queenWasPending
+        ? ownPocketOrder.length > 0
+        : queenAt >= 0 && pocketOrder.slice(queenAt + 1).some((id) => kindOf(id) === color));
+
+    if (coveredThisShot) {
+      next.queenStatus = 'covered';
+      next.queenCoveredBy = playerId;
+      next.queenPendingFor = null;
+    } else if (!queenAlreadyCovered && queenAt >= 0) {
       next.queenStatus = 'pending-cover';
       next.queenPendingFor = playerId;
     }
 
-    if (ownPocketed.length > 0 && next.queenPendingFor === playerId) {
-      next.queenStatus = 'covered';
-      next.queenCoveredBy = playerId;
-      next.queenPendingFor = null;
-    }
-
     const ownLeft = remainingOf(next.pieces, color);
-    if (ownLeft === 0) {
-      const covered = next.queenCoveredBy === playerId || next.queenStatus === 'covered';
-      if (covered && next.queenCoveredBy === playerId) {
+    const queenIsCovered = next.queenStatus === 'covered' && !!next.queenCoveredBy;
+    if (ownLeft === 0 && ownPocketed.length > 0) {
+      if (queenIsCovered) {
         boardWonBy = playerId;
-      } else if (!covered) {
+      } else {
         foul = 'last-coin-before-queen';
         foulMessage = 'Foul — cover the queen first';
-        const last = ownPocketed[ownPocketed.length - 1];
+        const last = next.pieces.find((piece) => piece.id === ownPocketOrder[ownPocketOrder.length - 1]);
         if (last) returnPieceToBoard(next.pieces, last);
-        if (queenPocketed) {
+        if (queenAt >= 0) {
           const queen = next.pieces.find((piece) => piece.kind === 'queen');
-          if (queen) returnPieceToBoard(next.pieces, queen);
-          next.queenStatus = next.queenCoveredBy ? 'covered' : 'on-board';
+          if (queen?.pocketed) returnPieceToBoard(next.pieces, queen);
+          next.queenStatus = 'on-board';
           next.queenPendingFor = null;
+          next.queenCoveredBy = null;
         }
-      } else {
-        boardWonBy = playerId;
       }
     }
 
     if (!foul && ownPocketed.length > 0) {
       turnKept = true;
     }
+
+    const awaitingCover =
+      queenAt >= 0 &&
+      !queenWasPending &&
+      next.queenStatus === 'pending-cover' &&
+      next.queenPendingFor === playerId &&
+      remainingOf(next.pieces, color) > 0;
+    if (!foul && !boardWonBy && awaitingCover) {
+      turnKept = true;
+    }
   }
 
-  if (!turnKept && next.queenPendingFor === playerId && !boardWonBy) {
+  if (!turnKept && next.queenStatus === 'pending-cover' && next.queenPendingFor === playerId && !boardWonBy) {
     const queen = next.pieces.find((piece) => piece.kind === 'queen');
     if (queen?.pocketed) returnPieceToBoard(next.pieces, queen);
-    next.queenStatus = next.queenCoveredBy ? 'covered' : 'on-board';
+    next.queenStatus = 'on-board';
     next.queenPendingFor = null;
-    if (!foulMessage && queenPocketed) {
-      foulMessage = 'Queen not covered';
-    }
+    next.queenCoveredBy = null;
+    if (!foulMessage) foulMessage = 'Queen not covered';
   }
 
   syncPocketCounts(next);

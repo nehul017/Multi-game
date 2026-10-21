@@ -133,6 +133,7 @@ export const PLATFORM_GAME_SLUGS = [
   'jigsaw-world',
   'bottle-shooter-3d',
   'carrom',
+  'rummy',
   'arrows-puzzle-escape',
 ] as const;
 
@@ -161,5 +162,6 @@ export function formatGameTitle(slug: string): string {
   if (slug === 'mindi') return 'Mindi Cot';
   if (slug === 'bottle-shooter-3d') return 'Bottle Shooter 3D';
   if (slug === 'carrom') return 'Carrom Classic';
+  if (slug === 'rummy') return 'Indian Rummy';
   return slug.replace(/-/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
 }

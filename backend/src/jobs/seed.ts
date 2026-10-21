@@ -154,6 +154,16 @@ const seedDatabase = async (): Promise<void> => {
         thumbnail: '/images/games/carrom.jpg',
       },
       {
+        name: 'Indian Rummy',
+        slug: 'rummy',
+        description: '13-card Indian Rummy with Points, Pool, Deals, bots, and live tables.',
+        minPlayers: 2,
+        maxPlayers: 6,
+        category: 'strategy',
+        settings: { handSize: 13, botDifficulty: 'medium', seatCount: 2 },
+        thumbnail: '/images/games/rummy.svg',
+      },
+      {
         name: 'Jigsaw World',
         slug: 'jigsaw-world',
         description: 'Relax. Challenge yourself. Complete cinematic worlds, one piece at a time.',

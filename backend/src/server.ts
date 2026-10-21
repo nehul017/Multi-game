@@ -5,6 +5,7 @@ import { connectDatabase } from './config/database';
 import { connectRedis } from './config/redis';
 import { setupSocketIO } from './socket';
 import { ensureCarromCatalog, ensureMindiCatalog } from './jobs/ensure-mindi';
+import { ensureRummyCatalog } from './jobs/ensure-rummy';
 import { ensureJigsawWorldCatalog } from './jobs/ensure-jigsaw-world';
 import { ensureCoilRushCatalog } from './jobs/ensure-coil-rush';
 import { ensureBottleShooterCatalog } from './jobs/ensure-bottle-shooter-3d';
@@ -38,6 +39,11 @@ const startServer = async (): Promise<void> => {
       await ensureCarromCatalog();
     } catch (error) {
       console.warn('Carrom catalog ensure failed:', error);
+    }
+    try {
+      await ensureRummyCatalog();
+    } catch (error) {
+      console.warn('Rummy catalog ensure failed:', error);
     }
     try {
       await ensureArrowsPuzzleEscapeCatalog();

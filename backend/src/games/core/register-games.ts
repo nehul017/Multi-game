@@ -4,11 +4,13 @@ import { Chess } from '../chess';
 import { ConnectFour } from '../connect-four';
 import { Ludo } from '../ludo';
 import { Mindi } from '../mindi';
+import { Rummy } from '../rummy';
 import { QuizBattle } from '../quiz-battle';
 import { SnakeMultiplayer } from '../snake-multiplayer';
 import type { SnakeMatchSettings } from '../snake-types';
 import { TicTacToe } from '../tic-tac-toe';
 import type { MindiSettings } from '../mindi';
+import type { RummySettings } from '../rummy';
 import { GAME_LIMITS } from './limits';
 import { gameRegistry } from './registry';
 
@@ -52,6 +54,11 @@ export const registerBuiltInGames = (): void => {
   gameRegistry.register({
     ...GAME_LIMITS.mindi,
     createEngine: (players, settings) => new Mindi(players, (settings || {}) as MindiSettings),
+  });
+
+  gameRegistry.register({
+    ...GAME_LIMITS.rummy,
+    createEngine: (players, settings) => new Rummy(players, (settings || {}) as RummySettings),
   });
 
   gameRegistry.register({

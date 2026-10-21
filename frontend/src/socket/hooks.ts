@@ -160,7 +160,7 @@ export function useGameSocket() {
         host: user?.id || '',
         hostUsername: user?.username || '',
         players: [],
-        maxPlayers: gameType === 'snake-multiplayer' || gameType === 'coil-rush' ? 50 : 2,
+        maxPlayers: gameType === 'snake-multiplayer' || gameType === 'coil-rush' ? 50 : gameType === 'rummy' ? 6 : gameType === 'mindi' ? 4 : 2,
         isPrivate: false,
         status: 'waiting',
         spectators: [],
@@ -200,7 +200,7 @@ export function useGameSocket() {
         host: '',
         hostUsername: '',
         players: [],
-        maxPlayers: payload.gameType === 'snake-multiplayer' || payload.gameType === 'coil-rush' ? 50 : 2,
+        maxPlayers: payload.gameType === 'snake-multiplayer' || payload.gameType === 'coil-rush' ? 50 : payload.gameType === 'rummy' ? 6 : payload.gameType === 'mindi' ? 4 : 2,
         isPrivate: false,
         status: (payload.status as 'waiting' | 'playing' | 'finished') || 'waiting',
         spectators: [],
@@ -632,6 +632,16 @@ export function useGameSocket() {
     [gameEmit]
   );
 
+  const createRoom = useCallback(
+    (gameType: string, settings?: Record<string, unknown>) => {
+      resetGame();
+      setMatchmaking(true);
+      if (typeof window !== 'undefined') sessionStorage.removeItem('activeGameRoom');
+      gameEmit(SOCKET_EVENTS.GAME.CREATE_ROOM, { gameType, settings });
+    },
+    [gameEmit, resetGame, setMatchmaking]
+  );
+
   return {
     joinRoom,
     leaveRoom,
@@ -644,6 +654,7 @@ export function useGameSocket() {
     startMatchmaking,
     cancelMatchmaking,
     fillBot,
+    createRoom,
     isGameConnected,
   };
 }

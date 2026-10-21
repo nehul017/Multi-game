@@ -27,6 +27,7 @@ import { PuzzleWorldApp } from '@/games/puzzle-world';
 import { JigsawWorldApp } from '@/games/jigsaw-world';
 import { BottleShooterApp } from '@/games/bottle-shooter-3d';
 import { CarromApp } from '@/games/carrom';
+import { RummyApp } from '@/games/rummy';
 import { ArrowsPuzzleEscapeApp } from '@/games/arrows-puzzle-escape';
 const slugIcons: Record<string, string> = {
   'tic-tac-toe': '⭕',
@@ -44,6 +45,7 @@ const slugIcons: Record<string, string> = {
   'jigsaw-world': '🧩',
   'bottle-shooter-3d': '🎯',
   carrom: '⚪',
+  rummy: '🃏',
   'arrows-puzzle-escape': '🏹',
 };
 
@@ -101,6 +103,9 @@ export default function GameDetailRoute() {
   }
   if (slug === 'carrom') {
     return <CarromApp variant="hub" />;
+  }
+  if (slug === 'rummy') {
+    return <RummyApp variant="hub" />;
   }
   if (slug === 'arrows-puzzle-escape') {
     return <ArrowsPuzzleEscapeApp variant="hub" />;

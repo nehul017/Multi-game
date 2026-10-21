@@ -38,6 +38,21 @@ import {
   rejectReasonFromEngine,
 } from '../../games/mindi/runtime';
 import { isMindiEngine } from '../../games/mindi';
+import { isRummyEngine } from '../../games/rummy';
+import {
+  appendRummyReplay,
+  fillRummyBots,
+  hydrateRummyPlayers,
+  isRummyRoom,
+  persistRummySecrets,
+  pickRummyBotMove,
+  refreshRummyClock,
+  rummyBotDelay,
+  rummyEngineSettings,
+  rummyRejectReason,
+  rummySeatTarget,
+  sameRummyQueue,
+} from '../../games/rummy/runtime';
 import { GameError, GAME_ERROR_CODES } from '../../games/core/errors';
 import { gameLogger } from '../../games/core/logger';
 import { gameSessionStore } from '../../games/core/session-store';
@@ -46,6 +61,9 @@ import type { GameRoom } from '../../games/core/types';
 import { bindInboundAliases, emitCanonical, emitGameError } from '../game-runtime';
 
 const matchmakingQueue = new Map<string, Set<string>>();
+const isConcealedRoom = (room: GameRoom): boolean => isMindiRoom(room) || isRummyRoom(room);
+const rejectMoveReason = (room: GameRoom): string =>
+  isRummyRoom(room) ? rummyRejectReason(room) : rejectReasonFromEngine(room.engine);
 const hydratingRooms = new Map<string, Promise<GameRoom | null>>();
 const persistRoom = (room: GameRoom): void => {
   void gameRedisService.saveSession(room);
@@ -98,7 +116,11 @@ const hydrateRoomFromDb = async (roomId: string): Promise<GameRoom | null> => {
     const canHydrateSolo = JOIN_IN_PROGRESS_GAMES.has(match.gameType);
     const enginePlayers = seatOrder.length >= minPlayersToStart(match.gameType) ? seatOrder : playerIds;
     const engineSettings =
-      match.gameType === 'mindi' ? mindiEngineSettings(settings) : ((match.settings || {}) as Record<string, unknown>);
+      match.gameType === 'mindi'
+        ? mindiEngineSettings(settings)
+        : match.gameType === 'rummy'
+          ? rummyEngineSettings(settings)
+          : ((match.settings || {}) as Record<string, unknown>);
     const engine =
       match.status === 'playing' && (enginePlayers.length >= 2 || (canHydrateSolo && enginePlayers.length >= 1))
         ? createGameEngine(match.gameType, enginePlayers, engineSettings)
@@ -107,6 +129,12 @@ const hydrateRoomFromDb = async (roomId: string): Promise<GameRoom | null> => {
     if (engine && match.gameType === 'mindi') {
       const replayMoves = (match.replayData as { mindiMoves?: Array<{ player: unknown; action: string; data?: Record<string, unknown> }> } | undefined)
         ?.mindiMoves;
+      if (replayMoves?.length) {
+        replayMatchMoves(engine, replayMoves);
+      }
+    } else if (engine && match.gameType === 'rummy') {
+      const replayMoves = (match.replayData as { rummyMoves?: Array<{ player: unknown; action: string; data?: Record<string, unknown> }> } | undefined)
+        ?.rummyMoves;
       if (replayMoves?.length) {
         replayMatchMoves(engine, replayMoves);
       }
@@ -135,6 +163,9 @@ const hydrateRoomFromDb = async (roomId: string): Promise<GameRoom | null> => {
     }
     if (match.gameType === 'mindi') {
       hydrateMindiPlayers(room, settings);
+    }
+    if (match.gameType === 'rummy') {
+      hydrateRummyPlayers(room, settings);
     }
 
     gameSessionStore.set(room);
@@ -199,7 +230,7 @@ const emitRoomState = (
 ): void => {
   const payload = buildMatchPayload(room, match);
   const viewerId = socket.user?._id?.toString();
-  if (room.engine && isMindiRoom(room) && viewerId) {
+  if (room.engine && isConcealedRoom(room) && viewerId) {
     payload.gameState = serializeGameState(room.engine, viewerId);
   }
   emitCanonical(
@@ -261,6 +292,20 @@ const finishMatch = async (
       },
     });
   }
+  if (isRummyRoom(room) && room.engine) {
+    const meta = room.engine.getGameState().metadata || {};
+    void matchService.patchReplayData(room.matchId, {
+      result: {
+        winner: winnerId,
+        scores: meta.scores,
+        winReason: meta.winReason,
+        tiedPlayerIds: meta.tiedPlayerIds,
+        botDifficulty: meta.botDifficulty,
+        durationMs:
+          typeof room.settings?.startedAt === 'number' ? Date.now() - Number(room.settings.startedAt) : null,
+      },
+    });
+  }
   if (botWon) {
     try {
       await matchService.updateMatchStatus(room.matchId, 'finished');
@@ -269,7 +314,7 @@ const finishMatch = async (
     }
   }
 
-  if (room.engine && isMindiRoom(room)) {
+  if (room.engine && isConcealedRoom(room)) {
     emitAuthorized(gameNs, room, SOCKET_EVENTS.GAME.GAME_OVER, {
       winner: winnerId,
       reason,
@@ -327,7 +372,11 @@ const startSnakeLoop = (gameNs: ReturnType<Server['of']>, room: GameRoom): void 
 
 const startGameCountdown = (gameNs: ReturnType<Server['of']>, room: GameRoom): void => {
   const playerIds = Array.from(room.players.keys());
-  const startSettings = isMindiRoom(room) ? mindiEngineSettings(room.settings || {}) : room.settings || {};
+  const startSettings = isMindiRoom(room)
+    ? mindiEngineSettings(room.settings || {})
+    : isRummyRoom(room)
+      ? rummyEngineSettings(room.settings || {})
+      : room.settings || {};
   room.engine = createGameEngine(room.gameType, playerIds, startSettings);
   if (room.engine) {
     room.gameState = serializeGameState(room.engine);
@@ -335,6 +384,10 @@ const startGameCountdown = (gameNs: ReturnType<Server['of']>, room: GameRoom): v
   if (isMindiRoom(room) && room.engine) {
     room.settings = { ...(room.settings || {}), startedAt: Date.now(), seatOrder: playerIds };
     void persistMindiSecrets(room, (matchId, patch) => matchService.updateSettings(matchId, patch));
+  }
+  if (isRummyRoom(room) && room.engine) {
+    room.settings = { ...(room.settings || {}), startedAt: Date.now(), seatOrder: playerIds };
+    void persistRummySecrets(room, (matchId, patch) => matchService.updateSettings(matchId, patch));
   }
 
   if (JOIN_IN_PROGRESS_GAMES.has(room.gameType)) {
@@ -361,7 +414,8 @@ const startGameCountdown = (gameNs: ReturnType<Server['of']>, room: GameRoom): v
       if (room.engine) {
         room.gameState = serializeGameState(room.engine);
       }
-      if (room.engine && isMindiRoom(room)) {
+      if (room.engine && isRummyRoom(room)) refreshRummyClock(room);
+      if (room.engine && isConcealedRoom(room)) {
         emitAuthorized(gameNs, room, SOCKET_EVENTS.GAME.GAME_START, {
           matchId: room.matchId,
           players: playerIds,
@@ -389,7 +443,7 @@ const broadcastEngineState = (
 ): void => {
   if (!room.engine) return;
   room.gameState = serializeGameState(room.engine);
-  if (isMindiRoom(room)) {
+  if (isConcealedRoom(room)) {
     emitAuthorized(gameNs, room, SOCKET_EVENTS.GAME.MOVE_MADE, {
       playerId,
       action,
@@ -428,6 +482,9 @@ const humanPlayerCount = (room: GameRoom): number =>
 
 const canFillBot = (room: GameRoom): boolean => {
   if (!FILL_BOT_GAMES.has(room.gameType) || room.engine) return false;
+  if (isRummyRoom(room)) {
+    return room.players.size < rummySeatTarget(room) && humanPlayerCount(room) >= 1;
+  }
   if (FILL_EMPTY_SEAT_GAMES.has(room.gameType)) {
     return room.players.size < maxPlayersFor(room.gameType) && humanPlayerCount(room) >= 1;
   }
@@ -486,11 +543,13 @@ const fillBotIntoRoom = async (
     room.botFillTimer = undefined;
   }
 
-  const addedBots = FILL_EMPTY_SEAT_GAMES.has(room.gameType)
-    ? fillMindiBots(room)
-    : [gameBotId(room.gameType, room.roomId)];
+  const addedBots = isRummyRoom(room)
+    ? fillRummyBots(room)
+    : FILL_EMPTY_SEAT_GAMES.has(room.gameType)
+      ? fillMindiBots(room)
+      : [gameBotId(room.gameType, room.roomId)];
 
-  if (!FILL_EMPTY_SEAT_GAMES.has(room.gameType)) {
+  if (!isRummyRoom(room) && !FILL_EMPTY_SEAT_GAMES.has(room.gameType)) {
     const botId = addedBots[0];
     if (room.players.has(botId)) return;
     room.players.set(botId, { socketId: '', ready: true, connected: true });
@@ -541,6 +600,7 @@ const applyEngineMove = async (
   const historyBefore = room.engine.getGameState().moveHistory.length;
   const accepted = room.engine.makeMove(playerId, movePayload);
   if (!accepted) return false;
+  if (isRummyEngine(room.engine) && room.engine.takeDuplicateReplay()) return true;
 
   const snapshot = serializeGameState(room.engine);
   room.gameState = snapshot;
@@ -556,7 +616,7 @@ const applyEngineMove = async (
   const historyChanged = room.engine.getGameState().moveHistory.length > historyBefore;
   if (historyChanged) {
     const action = lastApplied?.action || (movePayload.action as string) || 'move';
-    if (isMindiRoom(room)) {
+    if (isConcealedRoom(room)) {
       emitAuthorized(gameNs, room, SOCKET_EVENTS.GAME.MOVE_MADE, {
         playerId,
         username,
@@ -564,11 +624,20 @@ const applyEngineMove = async (
         data: persistData,
         timestamp: new Date(),
       });
-      await appendMindiReplay(
-        room,
-        { player: playerId, action, data: persistData },
-        (matchId, replayData) => matchService.patchReplayData(matchId, replayData)
-      );
+      if (isMindiRoom(room)) {
+        await appendMindiReplay(
+          room,
+          { player: playerId, action, data: persistData },
+          (matchId, replayData) => matchService.patchReplayData(matchId, replayData)
+        );
+      }
+      if (isRummyRoom(room)) {
+        await appendRummyReplay(
+          room,
+          { player: playerId, action, data: persistData },
+          (matchId, replayData) => matchService.patchReplayData(matchId, replayData)
+        );
+      }
     } else {
       emitCanonical(gameNs.to(room.roomId), SOCKET_EVENTS.GAME.MOVE_MADE, {
         playerId,
@@ -580,14 +649,14 @@ const applyEngineMove = async (
       });
     }
 
-    if (!isBotPlayerId(playerId) && !isMindiRoom(room)) {
+    if (!isBotPlayerId(playerId) && !isConcealedRoom(room)) {
       await matchService.addMove(
         room.matchId,
         playerId,
         action,
         persistData
       );
-    } else if (!isBotPlayerId(playerId) && isMindiRoom(room)) {
+    } else if (!isBotPlayerId(playerId) && isConcealedRoom(room)) {
       try {
         await matchService.addMove(room.matchId, playerId, action, persistData);
       } catch {
@@ -604,6 +673,8 @@ const applyEngineMove = async (
 
   if (!shouldPlayAsBot(room, playerId)) {
     scheduleBotTurn(gameNs, room);
+  } else if (isRummyRoom(room)) {
+    armRummyClock(gameNs, room);
   }
   return true;
 };
@@ -611,7 +682,28 @@ const applyEngineMove = async (
 const shouldPlayAsBot = (room: GameRoom, playerId: string): boolean =>
   isBotPlayerId(playerId) || isBotControlled(room, playerId);
 
+const armRummyClock = (gameNs: ReturnType<Server['of']>, room: GameRoom): void => {
+  if (!isRummyRoom(room) || !room.engine || !isRummyEngine(room.engine) || room.engine.isGameOver()) return;
+  if (!room.botTakeoverTimers) room.botTakeoverTimers = new Map();
+  const key = '__rummy_clock__';
+  const existing = room.botTakeoverTimers.get(key);
+  if (existing) clearTimeout(existing);
+  const wait = room.engine.msUntilTimeout();
+  if (wait == null) return;
+  room.botTakeoverTimers.set(
+    key,
+    setTimeout(() => {
+      const live = gameSessionStore.get(room.roomId);
+      if (!live?.engine || !isRummyEngine(live.engine) || live.engine.isGameOver()) return;
+      const playerId = live.engine.getCurrentPlayer();
+      if (!playerId) return;
+      void applyEngineMove(gameNs, live, playerId, { action: 'timeout' }, 'Timer');
+    }, wait + 50)
+  );
+};
+
 const scheduleBotTurn = (gameNs: ReturnType<Server['of']>, room: GameRoom, delay = 850): void => {
+  armRummyClock(gameNs, room);
   if (!room.engine || room.engine.isGameOver() || !FILL_BOT_GAMES.has(room.gameType)) return;
   const current = room.engine.getGameState().currentPlayer;
   if (!current || !shouldPlayAsBot(room, current)) return;
@@ -621,8 +713,19 @@ const scheduleBotTurn = (gameNs: ReturnType<Server['of']>, room: GameRoom, delay
       ? carromBotDelayMs(room.engine)
       : isMindiRoom(room)
         ? mindiBotDelay(room)
-        : delay;
+        : isRummyRoom(room)
+          ? rummyBotDelay(room)
+          : delay;
   if (isMindiRoom(room) && isMindiEngine(room.engine)) {
+    room.engine.setBotThinking(current);
+    emitAuthorized(gameNs, room, SOCKET_EVENTS.GAME.MOVE_MADE, {
+      playerId: current,
+      action: 'bot-thinking',
+      data: {},
+      timestamp: new Date(),
+    });
+  }
+  if (isRummyRoom(room) && isRummyEngine(room.engine)) {
     room.engine.setBotThinking(current);
     emitAuthorized(gameNs, room, SOCKET_EVENTS.GAME.MOVE_MADE, {
       playerId: current,
@@ -649,6 +752,8 @@ const pickBotMove = (room: GameRoom, botId: string): Record<string, unknown> | n
       return pickTicTacToeBotMove(room.engine, botId);
     case 'mindi':
       return pickMindiBotMove(room, botId);
+    case 'rummy':
+      return pickRummyBotMove(room, botId);
     case 'carrom':
       return pickCarromBotMove(room.engine, botId);
     default:
@@ -660,12 +765,15 @@ const runBotTurn = async (
   gameNs: ReturnType<Server['of']>,
   room: GameRoom
 ): Promise<void> => {
-  for (let step = 0; step < 10; step++) {
+  for (let step = 0; step < (isRummyRoom(room) ? 16 : 10); step++) {
     if (!room.engine || room.engine.isGameOver()) return;
     const botId = room.engine.getGameState().currentPlayer;
     if (!botId || !shouldPlayAsBot(room, botId)) return;
 
     if (isMindiRoom(room) && isMindiEngine(room.engine)) {
+      room.engine.setBotThinking(null);
+    }
+    if (isRummyRoom(room) && isRummyEngine(room.engine)) {
       room.engine.setBotThinking(null);
     }
 
@@ -676,7 +784,11 @@ const runBotTurn = async (
     if (!accepted || !room.engine || room.engine.isGameOver()) return;
     if (!shouldPlayAsBot(room, room.engine.getGameState().currentPlayer)) return;
 
-    await sleep(isMindiRoom(room) ? mindiBotDelay(room) : move.action === 'roll' ? 1200 : 700);
+    await sleep(isMindiRoom(room) ? mindiBotDelay(room) : isRummyRoom(room) ? rummyBotDelay(room) : move.action === 'roll' ? 1200 : 700);
+  }
+  if (room.engine && !room.engine.isGameOver()) {
+    const next = room.engine.getCurrentPlayer();
+    if (next && shouldPlayAsBot(room, next)) scheduleBotTurn(gameNs, room);
   }
 };
 
@@ -725,6 +837,12 @@ export const setupGameNamespace = (io: Server): void => {
 
         for (const [roomId, room] of gameSessionStore.entries()) {
           if (room.gameType !== gameType || room.players.has(userId)) {
+            continue;
+          }
+          if (room.settings?.mode === 'private' || room.settings?.mode === 'bots') {
+            continue;
+          }
+          if (gameType === 'rummy' && !sameRummyQueue(room, data.settings || {})) {
             continue;
           }
 
@@ -825,7 +943,7 @@ export const setupGameNamespace = (io: Server): void => {
 
         if (autoStart) {
           await tryStartGame(gameNs, room);
-        } else {
+        } else if (data.settings?.mode !== 'private') {
           scheduleBotFill(gameNs, room);
         }
       } catch (error) {
@@ -894,7 +1012,7 @@ export const setupGameNamespace = (io: Server): void => {
 
         if (autoStart) {
           await tryStartGame(gameNs, room);
-        } else {
+        } else if (data.settings?.mode !== 'private') {
           scheduleBotFill(gameNs, room);
         }
       } catch (error) {
@@ -951,7 +1069,7 @@ export const setupGameNamespace = (io: Server): void => {
 
         const refreshed = await matchService.getMatch(room.matchId);
         emitRoomState(socket, room, refreshed, isExistingPlayer);
-        if (isExistingPlayer && isMindiRoom(room) && room.engine && !room.engine.isGameOver()) {
+        if (isExistingPlayer && isConcealedRoom(room) && room.engine && !room.engine.isGameOver()) {
           scheduleBotTurn(gameNs, room);
         }
 
@@ -1119,16 +1237,19 @@ export const setupGameNamespace = (io: Server): void => {
 
         try {
           const movePayload = parsed.moveData;
+          if (isRummyRoom(room) && parsed.actionId) movePayload.actionId = parsed.actionId;
+          if (isRummyRoom(room) && parsed.action && !movePayload.action) movePayload.action = parsed.action;
 
           if (room.engine) {
             const historyBefore = room.engine.getGameState().moveHistory.length;
             const accepted = room.engine.makeMove(userId, movePayload);
+            if (isRummyEngine(room.engine) && room.engine.takeDuplicateReplay()) return;
             if (!accepted) {
               gameLogger.warn('action_rejected', { roomId: room.roomId, userId, reason: 'engine_rejected' });
               if (!isCoilRushGame(room.gameType)) {
                 emitGameError(socket, {
                   code: GAME_ERROR_CODES.INVALID_ACTION,
-                  message: rejectReasonFromEngine(room.engine),
+                  message: rejectMoveReason(room),
                   gameId: room.gameType,
                   roomId: room.roomId,
                   actionId: parsed.actionId,
@@ -1166,7 +1287,7 @@ export const setupGameNamespace = (io: Server): void => {
 
             if (historyChanged) {
               const action = parsed.action || lastApplied?.action || 'move';
-              if (isMindiRoom(room)) {
+              if (isConcealedRoom(room)) {
                 emitAuthorized(gameNs, room, SOCKET_EVENTS.GAME.MOVE_MADE, {
                   playerId: userId,
                   username: socket.user.username,
@@ -1175,11 +1296,20 @@ export const setupGameNamespace = (io: Server): void => {
                   actionId: parsed.actionId,
                   timestamp: new Date(),
                 });
-                await appendMindiReplay(
-                  room,
-                  { player: userId, action, data: persistData },
-                  (matchId, replayData) => matchService.patchReplayData(matchId, replayData)
-                );
+                if (isMindiRoom(room)) {
+                  await appendMindiReplay(
+                    room,
+                    { player: userId, action, data: persistData },
+                    (matchId, replayData) => matchService.patchReplayData(matchId, replayData)
+                  );
+                }
+                if (isRummyRoom(room)) {
+                  await appendRummyReplay(
+                    room,
+                    { player: userId, action, data: persistData },
+                    (matchId, replayData) => matchService.patchReplayData(matchId, replayData)
+                  );
+                }
               } else {
                 emitCanonical(gameNs.to(parsed.roomId), SOCKET_EVENTS.GAME.MOVE_MADE, {
                   playerId: userId,
@@ -1192,7 +1322,7 @@ export const setupGameNamespace = (io: Server): void => {
                 });
               }
 
-              if (!isMindiRoom(room) || !isBotPlayerId(userId)) {
+              if (!isConcealedRoom(room) || !isBotPlayerId(userId)) {
                 const persist = matchService.addMove(room.matchId, userId, action, persistData);
                 if (HIGH_FREQUENCY_GAMES.has(room.gameType)) {
                   void persist.catch((error) => {
@@ -1202,7 +1332,7 @@ export const setupGameNamespace = (io: Server): void => {
                   try {
                     await persist;
                   } catch (error) {
-                    if (!isMindiRoom(room)) throw error;
+                    if (!isConcealedRoom(room)) throw error;
                   }
                   void gameRedisService.saveCheckpoint(room.roomId, snapshot);
                 }
@@ -1247,6 +1377,18 @@ export const setupGameNamespace = (io: Server): void => {
       if (!room) return;
 
       const userId = socket.user._id.toString();
+      if (isRummyRoom(room) && room.engine && isRummyEngine(room.engine)) {
+        room.engine.eliminatePlayer(userId);
+        if (room.engine.isGameOver()) {
+          const state = room.engine.getGameState();
+          await finishMatch(gameNs, room, state.winner, state.status === 'draw' ? 'draw' : 'finished');
+        } else {
+          broadcastEngineState(gameNs, room, userId, 'drop');
+          scheduleBotTurn(gameNs, room);
+        }
+        return;
+      }
+
       if (isMindiRoom(room) && room.engine && isMindiEngine(room.engine)) {
         const seats = room.engine.getGameState().players;
         const seat = seats.indexOf(userId);
@@ -1415,7 +1557,7 @@ export const setupGameNamespace = (io: Server): void => {
           });
 
           const keepPlaying = Boolean(room.engine && !room.engine.isGameOver());
-          if (keepPlaying && isMindiRoom(room)) {
+          if (keepPlaying && isConcealedRoom(room)) {
             if (!room.botTakeoverTimers) room.botTakeoverTimers = new Map();
             const existingTimer = room.botTakeoverTimers.get(userId);
             if (existingTimer) clearTimeout(existingTimer);
@@ -1468,7 +1610,7 @@ async function handleLeaveRoom(
   if (!socket.user) return;
 
   const userId = socket.user._id.toString();
-  if (room.engine && !room.engine.isGameOver() && isMindiRoom(room)) {
+  if (room.engine && !room.engine.isGameOver() && isConcealedRoom(room)) {
     const slot = room.players.get(userId);
     if (slot) {
       slot.socketId = '';

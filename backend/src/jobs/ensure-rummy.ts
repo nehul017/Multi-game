@@ -14,7 +14,7 @@ const RUMMY_CATALOG = {
     botDifficulty: 'medium',
     seatCount: 2,
   },
-  thumbnail: '/images/games/rummy.svg',
+  thumbnail: '/images/games/rummy.jpg',
 };
 
 export const ensureRummyCatalog = async (): Promise<void> => {

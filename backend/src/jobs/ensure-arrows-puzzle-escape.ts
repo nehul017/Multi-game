@@ -9,7 +9,7 @@ const ARROWS_CATALOG = {
   category: 'puzzle',
   isActive: true,
   settings: { mode: 'levels', maxLevel: 999 },
-  thumbnail: '/images/games/arrows-puzzle-escape.svg',
+  thumbnail: '/images/games/arrows-puzzle-escape.jpg',
 };
 
 export const ensureArrowsPuzzleEscapeCatalog = async (): Promise<void> => {

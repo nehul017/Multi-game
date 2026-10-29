@@ -146,15 +146,31 @@ function RummyPlay() {
   return (
     <div className={`rummy-root ${showTable ? 'is-live' : ''}`}>
       <div className="rummy-ambience" aria-hidden />
-      <nav className="rummy-nav">
-        <Link href="/games/rummy" className="rummy-nav-back">
-          <ArrowLeft className="w-4 h-4" />
-          Lobby
-        </Link>
-        <p className="rummy-nav-brand">{formatTitle(format, poolLimit, dealCount)} Rummy</p>
-        <div className="rummy-nav-meta">
-          {roomId && <code>{roomId}</code>}
-          {waiting && mode === 'private' && <span>Share this code to invite</span>}
+      <nav className={`rummy-nav ${showTable ? 'is-play' : ''}`}>
+        <div className="rummy-nav-start">
+          <Link href="/games/rummy" className="rummy-nav-back">
+            <ArrowLeft className="w-4 h-4" aria-hidden />
+            Lobby
+          </Link>
+        </div>
+        <div className="rummy-nav-center">
+          <h1 className="rummy-nav-brand">{formatTitle(format, poolLimit, dealCount)} Rummy</h1>
+        </div>
+        <div className="rummy-nav-end">
+          {roomId ? (
+            <button
+              type="button"
+              className="rummy-room-code"
+              title="Copy room code"
+              onClick={() => {
+                void navigator.clipboard.writeText(roomId).then(() => toast.success('Room code copied'));
+              }}
+            >
+              <span className="rummy-kicker">Room</span>
+              <code>{roomId}</code>
+            </button>
+          ) : null}
+          {waiting && mode === 'private' ? <span className="rummy-nav-hint">Share the room code to invite</span> : null}
         </div>
       </nav>
 

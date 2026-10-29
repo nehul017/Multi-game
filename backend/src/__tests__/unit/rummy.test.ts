@@ -139,8 +139,56 @@ describe('Indian Points Rummy rules', () => {
     const analysis = analyzeHand(cards, '9', rules);
     expect(analysis.valid).toBe(false);
     expect(analysis.hasLife).toBe(false);
+    expect(analysis.groups).toHaveLength(0);
     expect(analysis.cappedScore).toBeLessThanOrEqual(80);
     expect(analysis.cappedScore).toBeGreaterThan(0);
+  });
+
+  it('exempts only a pure sequence when the second sequence is missing', () => {
+    const cards = [
+      c('hearts', 'J'), c('hearts', 'Q'), c('hearts', 'K'),
+      c('diamonds', 'A', 0), c('diamonds', 'A', 1),
+      c('diamonds', '4'), c('diamonds', '10'),
+      c('clubs', 'Q'), c('clubs', '4'),
+      c('spades', '4', 0), c('spades', 'Q'), c('spades', '4', 1), c('spades', '10'),
+    ];
+    const analysis = analyzeHand(cards, '3', rulesFor(3));
+    expect(analysis.valid).toBe(false);
+    expect(analysis.hasLife).toBe(true);
+    expect(analysis.groups).toHaveLength(1);
+    expect(analysis.groups[0].kind).toBe('pure');
+    expect(analysis.groups[0].cards.map((card) => card.rank).sort()).toEqual(['J', 'K', 'Q']);
+    expect(analysis.ungrouped).toHaveLength(10);
+    expect(analysis.cappedScore).toBe(76);
+  });
+
+  it('does not exempt an impure run when there is no pure sequence', () => {
+    const cards = handOf([
+      ['hearts', '7'], ['hearts', '8'], ['joker', 'JOKER', 0],
+      ['clubs', '2'], ['diamonds', '4'], ['spades', '6'],
+      ['clubs', '9'], ['diamonds', 'K'], ['spades', 'A'],
+      ['clubs', '3'], ['diamonds', '5'], ['spades', 'Q'], ['hearts', 'A'],
+    ]);
+    const analysis = analyzeHand(cards, '10', rules);
+    expect(analysis.valid).toBe(false);
+    expect(analysis.hasLife).toBe(false);
+    expect(analysis.groups).toHaveLength(0);
+    expect(analysis.cappedScore).toBe(Math.min(80, analysis.totalPoints));
+  });
+
+  it('exempts sets once both required sequences are present', () => {
+    const cards = handOf([
+      ['hearts', 'J'], ['hearts', 'Q'], ['hearts', 'K'],
+      ['spades', '4'], ['spades', '5'], ['spades', '6'],
+      ['clubs', '2'], ['diamonds', '2'], ['spades', '2'],
+      ['clubs', '9'], ['diamonds', 'A'], ['spades', '8'], ['hearts', '3'],
+    ]);
+    const analysis = analyzeHand(cards, '7', rules);
+    expect(analysis.valid).toBe(false);
+    expect(analysis.hasLife).toBe(true);
+    expect(analysis.groups.some((group) => group.kind === 'pure')).toBe(true);
+    expect(analysis.groups.some((group) => group.kind === 'set')).toBe(true);
+    expect(analysis.cappedScore).toBe(30);
   });
 });
 

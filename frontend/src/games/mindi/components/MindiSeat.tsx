@@ -3,6 +3,7 @@
 import { memo } from 'react';
 import { Bot, Crown, WifiOff } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
+import { humanBotName } from '@/games/rummy/botName';
 import { CardBack } from '../MindiCardView';
 import type { MindiSeat as MindiSeatData, MindiSeatSlot } from '../types';
 
@@ -23,11 +24,14 @@ interface MindiSeatProps {
 }
 
 function MindiSeatInner({ seat, slot, meta, active, thinking, empty }: MindiSeatProps) {
+  const given = meta?.username?.trim();
   const name = empty
     ? 'Waiting…'
     : seat.isBot
-      ? meta?.username || 'Bot'
-      : meta?.username || `Seat ${seat.seat + 1}`;
+      ? given && !/^bot(?:\s+\d+)?$/i.test(given)
+        ? given
+        : humanBotName(seat.playerId)
+      : given || `Seat ${seat.seat + 1}`;
   const hiddenCount = slot === 'bottom' ? 0 : Math.min(seat.cardCount, 7);
 
   return (
@@ -50,7 +54,7 @@ function MindiSeatInner({ seat, slot, meta, active, thinking, empty }: MindiSeat
             <span className="truncate">{name}</span>
           </p>
           <p className="mindi-plaque-meta">
-            {empty ? 'Open seat' : seat.isBot ? 'Bot' : 'Player'}
+            {empty ? 'Open seat' : 'Player'}
             <span className={`mindi-team-pill is-${seat.team.toLowerCase()}`}>Team {seat.team}</span>
             {meta?.connected === false && (
               <span className="mindi-away">
@@ -72,12 +76,12 @@ function MindiSeatInner({ seat, slot, meta, active, thinking, empty }: MindiSeat
       )}
 
       {active && !thinking && (
-        <span className="mindi-turn-chip">{seat.isBot ? 'Bot turn' : slot === 'bottom' ? 'Your turn' : 'Turn'}</span>
+        <span className="mindi-turn-chip">{slot === 'bottom' ? 'Your turn' : 'Turn'}</span>
       )}
       {thinking && (
         <span className="mindi-thinking" aria-live="polite">
           <i />
-          Bot thinking
+          Thinking
         </span>
       )}
     </article>

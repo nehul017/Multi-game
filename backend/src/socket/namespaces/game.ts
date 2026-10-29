@@ -18,6 +18,7 @@ import { createGameEngine, serializeGameState, serializeSnakeTick } from '../../
 import { GameEngine } from '../../games/engine';
 import { SNAKE_TICK_MS } from '../../games/snake-multiplayer';
 import { canonicalCoilGameType, isCoilRushGame } from '../../games/snake-types';
+import { ensureBotDisplayName } from '../../games/bot-names';
 import { gameBotId, isBotPlayerId, pickLudoBotMove } from '../../games/ludo-bot';
 import { pickConnectFourBotMove } from '../../games/connect-four-bot';
 import { pickTicTacToeBotMove } from '../../games/tic-tac-toe-bot';
@@ -204,7 +205,7 @@ const buildMatchPayload = (
     if (!isBotPlayerId(playerId) || players.some((p) => p.userId === playerId)) continue;
     players.push({
       userId: playerId,
-      username: 'Bot',
+      username: ensureBotDisplayName(room, playerId),
       avatar: undefined,
       elo: 1000,
       isReady: true,
@@ -565,7 +566,7 @@ const fillBotIntoRoom = async (
       SOCKET_EVENTS.GAME.PLAYER_JOINED,
       {
         userId: botId,
-        username: 'Bot',
+        username: ensureBotDisplayName(room, botId),
         elo: 1000,
         playersCount: room.players.size,
       },
@@ -780,7 +781,13 @@ const runBotTurn = async (
     const move = pickBotMove(room, botId);
     if (!move) return;
 
-    const accepted = await applyEngineMove(gameNs, room, botId, move, isBotPlayerId(botId) ? 'Bot' : 'Bot');
+    const accepted = await applyEngineMove(
+      gameNs,
+      room,
+      botId,
+      move,
+      isBotPlayerId(botId) ? ensureBotDisplayName(room, botId) : 'Bot'
+    );
     if (!accepted || !room.engine || room.engine.isGameOver()) return;
     if (!shouldPlayAsBot(room, room.engine.getGameState().currentPlayer)) return;
 

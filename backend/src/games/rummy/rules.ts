@@ -17,7 +17,9 @@ export interface ResolvedRummyRules extends Omit<RummyRules, 'deckCount' | 'allo
  * - Sets are 3 or 4 cards of one rank. At least two are natural cards.
  * - With one deck, a set cannot repeat a suit. With two decks, a repeated suit is allowed.
  * - Card points: A, J, Q, K = 10; pip cards = face value; printed jokers and wild-rank cards = 0.
- * - Deadwood is capped at 80. Without the required sequences, every card counts.
+ * - Deadwood is capped at 80. Without a pure sequence, every card counts.
+ *   With a pure sequence but no second sequence, only that life is exempt.
+ *   With both required sequences, every valid meld is exempt.
  * - First drop (before you have completed a turn) is 20. A later drop is 40.
  * - A rejected declaration scores 80 for the declarer and 0 for everyone else, and the deal ends.
  * - The cut card sets the wild rank. A printed joker as the cut card makes Aces wild.

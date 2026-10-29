@@ -13,6 +13,7 @@ interface ReadyScreenProps {
 }
 
 export function ReadyScreen({ level, maxUnlocked, onStart, starting, error }: ReadyScreenProps) {
+  const returning = level > 1 || maxUnlocked > 1;
   return (
     <motion.div
       className="ape-overlay"
@@ -23,9 +24,11 @@ export function ReadyScreen({ level, maxUnlocked, onStart, starting, error }: Re
     >
       <div className="ape-overlay-card">
         <p className="ape-kicker">Arrows – Puzzle Escape</p>
-        <h2 id="ape-ready-title">Level {level}</h2>
+        <h2 id="ape-ready-title">{returning ? `Continue level ${level}` : `Level ${level}`}</h2>
         <p className="ape-copy">
-          Tap a path to slide it out in the direction of its arrowhead. You have three hearts — blocked moves cost one.
+          {returning
+            ? 'Welcome back — pick up the board you left and keep clearing arrows.'
+            : 'Tap a path to slide it out in the direction of its arrowhead. You have three hearts — blocked moves cost one.'}
         </p>
         <p className="ape-copy ape-muted">Unlocked through level {maxUnlocked}.</p>
         {error && <p className="ape-error">{error}</p>}
@@ -36,7 +39,7 @@ export function ReadyScreen({ level, maxUnlocked, onStart, starting, error }: Re
           onClick={onStart}
           disabled={starting}
         >
-          {starting ? 'Starting…' : 'Play level'}
+          {starting ? 'Starting…' : returning ? 'Continue' : 'Play level'}
         </Button>
       </div>
     </motion.div>

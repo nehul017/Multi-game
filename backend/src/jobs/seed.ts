@@ -161,7 +161,7 @@ const seedDatabase = async (): Promise<void> => {
         maxPlayers: 6,
         category: 'strategy',
         settings: { handSize: 13, botDifficulty: 'medium', seatCount: 2 },
-        thumbnail: '/images/games/rummy.svg',
+        thumbnail: '/images/games/rummy.jpg',
       },
       {
         name: 'Jigsaw World',

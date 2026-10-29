@@ -227,10 +227,57 @@ const groupsFromPath = (
   return groups.reverse();
 };
 
+const scoredHand = (
+  cards: RummyCard[],
+  groups: RummyGroup[],
+  ungrouped: RummyCard[],
+  totalPoints: number,
+  coveredPoints: number,
+  pointCap: number,
+  valid: boolean
+): HandAnalysis => {
+  const deadwood = Math.max(0, totalPoints - coveredPoints);
+  return {
+    valid,
+    hasLife: groups.some((group) => group.kind === 'pure'),
+    deadwood,
+    cappedScore: Math.min(pointCap, deadwood),
+    groups,
+    ungrouped,
+    totalPoints,
+  };
+};
+
+const leftoverCards = (cards: RummyCard[], groups: RummyGroup[]): RummyCard[] => {
+  const used = new Set(groups.flatMap((group) => group.cards.map((card) => card.id)));
+  return cards.filter((card) => !used.has(card.id));
+};
+
+const pureCoverage = (
+  cards: RummyCard[],
+  groups: RummyGroup[],
+  wildRank: Rank | null,
+  facePoints: number
+): { groups: RummyGroup[]; points: number; size: number } => {
+  const pures = groups.filter((group) => group.kind === 'pure');
+  let points = 0;
+  let size = 0;
+  for (const group of pures) {
+    for (const card of group.cards) {
+      points += pointValue(card, wildRank, facePoints);
+      size += 1;
+    }
+  }
+  return { groups: pures, points, size };
+};
+
 /**
  * Searches every meld partition of the hand.
  * A declaration is valid only when every card is covered, with enough sequences.
- * Scoring uses the partition that leaves the fewest points outside a legal life.
+ * Scoring follows Indian Points Rummy:
+ * - both required sequences: every meld in the best partition is exempt
+ * - a pure sequence only: that life is exempt; sets and impure runs still count
+ * - no pure sequence: every card counts
  */
 export const analyzeHand = (
   cards: RummyCard[],
@@ -302,22 +349,52 @@ export const analyzeHand = (
     }
   }
 
-  if (bestMask < 0 || bestIndex < 0) return empty;
+  if (bestMask >= 0 && bestIndex >= 0) {
+    const groups = groupsFromPath(cards, melds, parent, bestIndex);
+    return scoredHand(
+      cards,
+      groups,
+      cards.filter((_, index) => (bestMask & (1 << index)) === 0),
+      totalPoints,
+      bestPoints,
+      rules.pointCap,
+      bestMask === width - 1 && groups.length > 0
+    );
+  }
 
-  const full = width - 1;
-  const groups = groupsFromPath(cards, melds, parent, bestIndex);
-  const ungrouped = cards.filter((_, index) => (bestMask & (1 << index)) === 0);
-  const deadwood = totalPoints - bestPoints;
-  const cappedScore = Math.min(rules.pointCap, Math.max(0, deadwood));
-  return {
-    valid: bestMask === full && groups.length > 0,
-    hasLife: true,
-    deadwood: Math.max(0, deadwood),
-    cappedScore,
-    groups,
-    ungrouped,
-    totalPoints,
-  };
+  if (rules.minPureSequences > 0) {
+    let lifeIndex = -1;
+    let lifePoints = -1;
+    let lifeSize = -1;
+    let lifeGroups: RummyGroup[] = [];
+    for (let mask = 0; mask < width; mask += 1) {
+      for (let slot = 3; slot < slots; slot += 1) {
+        const index = mask * slots + slot;
+        if (!reached[index]) continue;
+        const coverage = pureCoverage(cards, groupsFromPath(cards, melds, parent, index), wildRank, rules.facePoints);
+        if (coverage.points <= 0) continue;
+        if (coverage.points > lifePoints || (coverage.points === lifePoints && coverage.size > lifeSize)) {
+          lifePoints = coverage.points;
+          lifeIndex = index;
+          lifeSize = coverage.size;
+          lifeGroups = coverage.groups;
+        }
+      }
+    }
+    if (lifeIndex >= 0) {
+      return scoredHand(
+        cards,
+        lifeGroups,
+        leftoverCards(cards, lifeGroups),
+        totalPoints,
+        lifePoints,
+        rules.pointCap,
+        false
+      );
+    }
+  }
+
+  return empty;
 };
 
 const cardLabel = (card: RummyCard): string => {
@@ -348,7 +425,7 @@ export const explainHand = (
     notes.push(`These cards are not in a meld: ${names}.`);
   }
   if (!analysis.hasLife) {
-    notes.push('Without the required sequences, every card counts toward the score.');
+    notes.push('Without a pure sequence, every card counts toward the score.');
   }
   notes.push(`Counted score for this hand: ${analysis.cappedScore}.`);
   return notes;

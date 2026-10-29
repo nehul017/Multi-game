@@ -7,7 +7,7 @@ const KIND_LABEL: Record<MeldKind | 'loose', string> = {
   pure: 'Pure sequence',
   impure: 'Sequence',
   set: 'Set',
-  loose: 'Deadwood',
+  loose: 'Unmatched',
 };
 
 interface RummyShowProps {
@@ -30,7 +30,7 @@ export function RummyShow({ reveal, wildRank, playerName, compact = false, delay
   return (
     <div className={`rummy-show ${compact ? 'is-compact' : ''}`} aria-label={`${playerName} show`}>
       {groups.map((group) => (
-        <div key={`${group.kind}-${group.cards[0]?.id || 'empty'}`} className="rummy-show-group">
+        <div key={`${group.kind}-${group.cards[0]?.id || 'empty'}`} className={`rummy-show-group is-${group.kind}`}>
           <span>{KIND_LABEL[group.kind]}</span>
           <div className="rummy-show-row">
             {group.cards.map((card) => {

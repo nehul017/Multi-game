@@ -9,7 +9,7 @@ import {
   starRating,
 } from './puzzle';
 import { ARROW_MOTION } from './motion';
-import { arrowsStorage } from './storage';
+import { arrowsStorage, resumeLevelFrom } from './storage';
 import type { ArrowsSnapshot, Arrow, Direction, GameStatus, LevelDef } from './types';
 
 const MAX_HEARTS = 3;
@@ -48,7 +48,7 @@ export class ArrowsEngine {
   constructor() {
     const progress = arrowsStorage.loadProgress();
     const prefs = arrowsStorage.loadPrefs();
-    this.state = this.buildLevel(1, progress.maxUnlocked, 'ready', prefs.soundOn, {
+    this.state = this.buildLevel(resumeLevelFrom(progress), progress.maxUnlocked, 'ready', prefs.soundOn, {
       layoutEpoch: 0,
       motionSerial: 0,
     });
@@ -109,6 +109,7 @@ export class ArrowsEngine {
       motionSerial: this.state.motionSerial,
     });
     this.state.startedAt = Date.now();
+    arrowsStorage.rememberLevel(target);
     this.emit();
   }
 
@@ -132,6 +133,7 @@ export class ArrowsEngine {
       motionSerial: this.state.motionSerial,
     });
     this.state.startedAt = Date.now();
+    arrowsStorage.rememberLevel(this.state.level);
     this.emit();
   }
 

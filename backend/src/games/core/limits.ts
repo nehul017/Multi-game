@@ -136,6 +136,14 @@ export const GAME_LIMITS: Record<string, GameLimitMeta> = {
     minPlayers: 1,
     maxPlayers: 1,
   },
+  'block-exit': {
+    gameId: 'block-exit',
+    gameType: 'block-exit',
+    name: 'Block Exit: Unblock Puzzle',
+    kind: 'session',
+    minPlayers: 1,
+    maxPlayers: 1,
+  },
   mindi: {
     gameId: 'mindi',
     gameType: 'mindi',

@@ -10,6 +10,7 @@ import { ensureJigsawWorldCatalog } from './jobs/ensure-jigsaw-world';
 import { ensureCoilRushCatalog } from './jobs/ensure-coil-rush';
 import { ensureBottleShooterCatalog } from './jobs/ensure-bottle-shooter-3d';
 import { ensureArrowsPuzzleEscapeCatalog } from './jobs/ensure-arrows-puzzle-escape';
+import { ensureBlockExitCatalog } from './jobs/ensure-block-exit';
 
 const startServer = async (): Promise<void> => {
   try {
@@ -49,6 +50,11 @@ const startServer = async (): Promise<void> => {
       await ensureArrowsPuzzleEscapeCatalog();
     } catch (error) {
       console.warn('Arrows Puzzle Escape catalog ensure failed:', error);
+    }
+    try {
+      await ensureBlockExitCatalog();
+    } catch (error) {
+      console.warn('Block Exit catalog ensure failed:', error);
     }
     const redisConnected = await connectRedis();
     if (redisConnected) {

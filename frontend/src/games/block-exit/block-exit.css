@@ -1,0 +1,541 @@
+.bex-root {
+  min-height: 100dvh;
+  width: 100%;
+  color: #e8ecff;
+  background: radial-gradient(120% 80% at 50% 0%, #2a1f5c 0%, #0f1229 45%, #080a18 100%);
+  font-family: Inter, system-ui, sans-serif;
+  padding: max(8px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+body:has(.bex-root) {
+  background: #080a18;
+}
+
+.bex-shell {
+  max-width: 440px;
+  margin: 0 auto;
+  min-height: calc(100dvh - 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bex-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bex-back-link,
+.bex-back-lite {
+  color: #a8b4e8;
+  text-decoration: none;
+  font-size: 0.82rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.bex-top-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.bex-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8ecff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.bex-entry {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px 8px 32px;
+  gap: 14px;
+}
+
+.bex-logo {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.bex-logo-block {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #6366f1, #3b82f6);
+  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+}
+
+.bex-logo-target {
+  background: linear-gradient(145deg, #f87171, #dc2626);
+  box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
+}
+
+.bex-kicker {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  color: #94a3ff;
+  margin: 0;
+}
+
+.bex-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 5vw, 2.2rem);
+  font-weight: 800;
+  background: linear-gradient(90deg, #f8fafc, #c7d2fe);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bex-tagline {
+  margin: 0;
+  color: #9ca8d8;
+  font-size: 0.92rem;
+  max-width: 320px;
+}
+
+.bex-stats-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.bex-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.82rem;
+}
+
+.bex-difficulty {
+  width: 100%;
+  max-width: 360px;
+}
+
+.bex-diff-label {
+  margin: 0 0 8px;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.bex-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.bex-diff-grid.compact {
+  margin-bottom: 12px;
+}
+
+.bex-diff-btn {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.5);
+  color: #cbd5f5;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.bex-diff-btn.active {
+  border-color: #818cf8;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(59, 130, 246, 0.25));
+  color: #fff;
+}
+
+.bex-entry-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 280px;
+}
+
+.bex-link-btn {
+  background: none;
+  border: none;
+  color: #a5b4fc;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bex-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0 12px;
+}
+
+.bex-board-wrap {
+  width: 100%;
+  max-width: min(420px, 96vw);
+  display: flex;
+  justify-content: center;
+}
+
+.bex-board {
+  position: relative;
+  flex: 0 0 auto;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(30, 41, 90, 0.9), rgba(15, 20, 45, 0.95));
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.bex-cell {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+.bex-exit {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 0;
+  border: 2px solid rgba(252, 165, 165, 0.95);
+  border-left: none;
+  background: linear-gradient(90deg, rgba(248, 113, 113, 0.08), rgba(248, 113, 113, 0.42));
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.28);
+}
+
+.bex-exit::after {
+  content: '';
+  position: absolute;
+  right: 16%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2.5px solid #fff7f7;
+  border-top: 2.5px solid #fff7f7;
+  transform: translateY(-50%) rotate(45deg);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.bex-block {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  display: block;
+  cursor: grab;
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: left 0.16s ease, top 0.16s ease;
+}
+
+.bex-block:active {
+  cursor: grabbing;
+}
+
+.bex-block:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.bex-block.is-dragging {
+  z-index: 3;
+  cursor: grabbing;
+  transition: none;
+}
+
+.bex-block-target {
+  box-shadow:
+    0 0 0 2px rgba(254, 226, 226, 0.9),
+    0 10px 24px rgba(239, 68, 68, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.bex-block-exiting {
+  z-index: 3;
+  box-shadow:
+    0 0 0 2px rgba(254, 226, 226, 1),
+    0 0 28px rgba(248, 113, 113, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.bex-block:focus-visible {
+  outline: 2px solid #e0e7ff;
+  outline-offset: 2px;
+}
+
+.bex-block-hint {
+  animation: bex-pulse 0.9s ease-in-out infinite;
+  outline: 2px solid #fde047;
+}
+
+.bex-block-shine {
+  position: absolute;
+  inset: 2px 2px auto;
+  height: 35%;
+  border-radius: 10px 10px 40% 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent);
+  pointer-events: none;
+}
+
+@keyframes bex-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.25);
+  }
+}
+
+.bex-hud {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 400px) {
+  .bex-hud {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.bex-hud-chip {
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+}
+
+.bex-hud-label {
+  display: block;
+  color: #94a3b8;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.bex-hud-sub {
+  font-weight: 400;
+  color: #94a3b8;
+  font-size: 0.7rem;
+}
+
+.bex-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.bex-level-select {
+  flex: 1;
+  padding: 8px 0;
+}
+
+.bex-level-select-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.bex-level-select-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.bex-level-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.bex-level-btn {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.bex-level-btn.done {
+  border-color: rgba(74, 222, 128, 0.4);
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.bex-level-btn.locked {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.bex-level-stars {
+  font-size: 0.55rem;
+  color: #fde047;
+  line-height: 1;
+}
+
+.bex-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 8, 20, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.bex-overlay-card {
+  width: min(100%, 360px);
+  border-radius: 22px;
+  padding: 22px 20px;
+  background: linear-gradient(165deg, #1e1b4b, #0f172a);
+  border: 1px solid rgba(129, 140, 248, 0.25);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.bex-overlay-card h2 {
+  margin: 6px 0 12px;
+}
+
+.bex-overlay-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.bex-win-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.bex-confetti {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 20% 20%, #fbbf24 2px, transparent 2px),
+    radial-gradient(circle at 70% 30%, #38bdf8 2px, transparent 2px),
+    radial-gradient(circle at 40% 70%, #f472b6 2px, transparent 2px);
+  background-size: 120px 120px;
+  opacity: 0.35;
+  animation: bex-drift 6s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes bex-drift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bex-block,
+  .bex-confetti,
+  .bex-block-hint {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.bex-stars-lg {
+  font-size: 1.6rem;
+  color: #fde047;
+  letter-spacing: 4px;
+}
+
+.bex-stars-lg span {
+  display: inline-block;
+}
+
+.bex-result-stats {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+
+.bex-muted {
+  color: #94a3b8;
+  font-size: 0.85em;
+}
+
+.bex-rewards {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  color: #86efac;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.bex-error {
+  color: #fca5a5;
+  font-size: 0.82rem;
+  margin-top: 8px;
+}
+
+.bex-how-list {
+  text-align: left;
+  padding-left: 1.1rem;
+  color: #cbd5e1;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.bex-how-list li {
+  margin-bottom: 8px;
+}

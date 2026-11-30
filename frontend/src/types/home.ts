@@ -135,6 +135,7 @@ export const PLATFORM_GAME_SLUGS = [
   'carrom',
   'rummy',
   'arrows-puzzle-escape',
+  'block-exit',
 ] as const;
 
 export function isPlatformGame(slug: string): boolean {

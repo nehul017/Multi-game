@@ -61,7 +61,8 @@ export default function LeaderboardPage() {
     gameFilter === 'block-master' ||
     gameFilter === 'puzzle-world' ||
     gameFilter === 'jigsaw-world' ||
-    gameFilter === 'arrows-puzzle-escape';
+    gameFilter === 'arrows-puzzle-escape' ||
+    gameFilter === 'block-exit';
   const rankValue = (player: LeaderboardPlayer) =>
     scoreBased ? player.score ?? player.elo : player.elo;
   const rankLabel = scoreBased ? 'Score' : 'ELO';

@@ -7,12 +7,13 @@ import {
 import { AppError } from '../../utils/AppError';
 
 describe('solo result validator', () => {
-  it('allows block-master, puzzle-world, jigsaw-world, bottle-shooter-3d, arrows-puzzle-escape, and chess computer/local sessions only', () => {
+  it('allows block-master, puzzle-world, jigsaw-world, bottle-shooter-3d, arrows-puzzle-escape, block-exit, and chess computer/local sessions only', () => {
     expect(isSoloSessionAllowed('block-master')).toBe(true);
     expect(isSoloSessionAllowed('puzzle-world')).toBe(true);
     expect(isSoloSessionAllowed('jigsaw-world')).toBe(true);
     expect(isSoloSessionAllowed('bottle-shooter-3d')).toBe(true);
     expect(isSoloSessionAllowed('arrows-puzzle-escape')).toBe(true);
+    expect(isSoloSessionAllowed('block-exit')).toBe(true);
     expect(isSoloSessionAllowed('chess', { mode: 'computer' })).toBe(true);
     expect(isSoloSessionAllowed('chess', { mode: 'local' })).toBe(true);
     expect(isSoloSessionAllowed('chess', { mode: 'ranked' })).toBe(false);
@@ -82,6 +83,27 @@ describe('solo result validator', () => {
     ).toThrow(AppError);
     expect(() =>
       validateSoloResult('jigsaw-world', { score: 800, lines: 18, level: 2, durationMs: 20_000 })
+    ).toThrow(AppError);
+  });
+
+  it('accepts a plausible block-exit score', () => {
+    const result = validateSoloResult('block-exit', {
+      score: 620,
+      lines: 5,
+      level: 3,
+      moves: 8,
+      durationMs: 25_000,
+    });
+    expect(result.result).toBe('completed');
+    expect(result.score).toBe(620);
+  });
+
+  it('rejects impossible block-exit scores', () => {
+    expect(() =>
+      validateSoloResult('block-exit', { score: 999999, lines: 5, level: 1, durationMs: 8000 })
+    ).toThrow(AppError);
+    expect(() =>
+      validateSoloResult('block-exit', { score: 800, lines: 5, level: 1, durationMs: 50 })
     ).toThrow(AppError);
   });
 

@@ -26,6 +26,7 @@ import { BottleShooterApp } from '@/games/bottle-shooter-3d';
 import { CarromApp } from '@/games/carrom';
 import { RummyApp } from '@/games/rummy';
 import { ArrowsPuzzleEscapeApp } from '@/games/arrows-puzzle-escape';
+import { BlockExitApp } from '@/games/block-exit';
 import { LudoBoard } from '@/components/game/LudoBoard';
 import { QuizBattleBoard } from '@/components/game/QuizBattleBoard';
 import { GameOverModal } from '@/components/game/GameOverModal';
@@ -127,6 +128,9 @@ export default function PlayRoute() {
   }
   if ((params.slug as string) === 'arrows-puzzle-escape') {
     return <ArrowsPuzzleEscapeApp variant="play" />;
+  }
+  if ((params.slug as string) === 'block-exit') {
+    return <BlockExitApp variant="play" />;
   }
   return <GenericPlayPage />;
 }

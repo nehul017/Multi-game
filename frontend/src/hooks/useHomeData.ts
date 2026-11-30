@@ -49,6 +49,8 @@ function toneFromSlug(slug: string, index: number): GameArtTone {
     'jigsaw-world': 'shadow',
     carrom: 'ember',
     'bottle-shooter-3d': 'ember',
+    'arrows-puzzle-escape': 'cyber',
+    'block-exit': 'violet',
   };
   return mapped[slug] ?? ART_TONES[index % ART_TONES.length];
 }
@@ -177,9 +179,9 @@ export function useHomeData() {
   const data = useMemo<HomeData>(() => {
     const apiGames = unwrapList<Game>(gamesQuery.data?.data);
     const catalogBySlug = new Map(MOCK_HOME_DATA.games.map((game) => [game.slug, game]));
-    const games = apiGames.map((game, index) =>
-      mapApiGame(game, index, catalogBySlug.get(game.slug))
-    );
+    const games = apiGames
+      .filter((game) => isPlatformGame(game.slug))
+      .map((game, index) => mapApiGame(game, index, catalogBySlug.get(game.slug)));
 
     const apiLeaderboard = unwrapList<LeaderboardEntry>(leaderboardQuery.data?.data)
       .slice(0, 3)

@@ -1,4 +1,5 @@
 import { gameRepository } from '../repositories/game.repository';
+import { DELIVERABLE_GAME_SLUGS } from '../constants/deliverable-games';
 import { AppError } from '../utils/AppError';
 import { IGameDocument } from '../interfaces/game.interface';
 
@@ -10,7 +11,10 @@ class GameService {
   }
 
   async getGames(page: number = 1, limit: number = 100) {
-    return gameRepository.findMany({ isActive: true }, { page, limit, sort: 'name' });
+    return gameRepository.findMany(
+      { isActive: true, slug: { $in: [...DELIVERABLE_GAME_SLUGS] } },
+      { page, limit, sort: 'name' }
+    );
   }
 
   async getGameBySlug(slug: string): Promise<IGameDocument> {

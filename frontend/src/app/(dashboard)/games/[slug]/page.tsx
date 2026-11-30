@@ -29,6 +29,7 @@ import { BottleShooterApp } from '@/games/bottle-shooter-3d';
 import { CarromApp } from '@/games/carrom';
 import { RummyApp } from '@/games/rummy';
 import { ArrowsPuzzleEscapeApp } from '@/games/arrows-puzzle-escape';
+import { BlockExitApp } from '@/games/block-exit';
 const slugIcons: Record<string, string> = {
   'tic-tac-toe': '⭕',
   'connect-four': '🔴',
@@ -47,6 +48,7 @@ const slugIcons: Record<string, string> = {
   carrom: '⚪',
   rummy: '🃏',
   'arrows-puzzle-escape': '🏹',
+  'block-exit': '🚪',
 };
 
 interface RoomItem {
@@ -109,6 +111,9 @@ export default function GameDetailRoute() {
   }
   if (slug === 'arrows-puzzle-escape') {
     return <ArrowsPuzzleEscapeApp variant="hub" />;
+  }
+  if (slug === 'block-exit') {
+    return <BlockExitApp variant="hub" />;
   }
 
   return <GenericGameDetailPage slug={slug} />;

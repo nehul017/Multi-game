@@ -43,6 +43,10 @@ const GAME_META: Record<string, Metadata> = {
     title: 'Arrows – Puzzle Escape | Games',
     description: 'Untangle the arrows, find the escape route, and clear every board.',
   },
+  'block-exit': {
+    title: 'Block Exit: Unblock Puzzle | Games',
+    description: 'Slide blocks and guide the red escape block through the exit.',
+  },
 };
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {

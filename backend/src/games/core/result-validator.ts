@@ -7,6 +7,7 @@ export const SOLO_SESSION_GAMES = new Set([
   'jigsaw-world',
   'bottle-shooter-3d',
   'arrows-puzzle-escape',
+  'block-exit',
 ]);
 export const SCORE_LEADERBOARD_GAMES = new Set([
   'block-master',
@@ -14,6 +15,7 @@ export const SCORE_LEADERBOARD_GAMES = new Set([
   'jigsaw-world',
   'bottle-shooter-3d',
   'arrows-puzzle-escape',
+  'block-exit',
 ]);
 
 export interface SoloResultInput {
@@ -66,7 +68,8 @@ export const isSoloSessionAllowed = (gameType: string, settings: Record<string, 
     gameType === 'puzzle-world' ||
     gameType === 'jigsaw-world' ||
     gameType === 'bottle-shooter-3d' ||
-    gameType === 'arrows-puzzle-escape'
+    gameType === 'arrows-puzzle-escape' ||
+    gameType === 'block-exit'
   ) {
     return true;
   }
@@ -201,6 +204,36 @@ export const validateSoloResult = (gameType: string, input: SoloResultInput): Va
       throw new AppError('Score payload failed validation', 400);
     }
     if (lines >= 8 && durationMs < 3000) {
+      throw new AppError('Score payload failed validation', 400);
+    }
+    return {
+      score,
+      lines,
+      level,
+      durationMs,
+      result: 'completed',
+      reason,
+      moves,
+      captures,
+      foodEaten,
+      kills,
+      length,
+      mode,
+    };
+  }
+
+  if (gameType === 'block-exit') {
+    if (level > 80 || level < 1 || lines > 14) {
+      throw new AppError('Score payload failed validation', 400);
+    }
+    const maxPlausible = level * 80 + 500 + 3 * 150 + 14 * 5;
+    if (score > maxPlausible) {
+      throw new AppError('Score payload failed validation', 400);
+    }
+    if (score > 250 && durationMs < 300) {
+      throw new AppError('Score payload failed validation', 400);
+    }
+    if (lines >= 6 && durationMs < 1200) {
       throw new AppError('Score payload failed validation', 400);
     }
     return {

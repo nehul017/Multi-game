@@ -1,4 +1,4 @@
-export const HOME_SECTION_IDS = ['categories', 'new', 'multiplayer'] as const;
+export const HOME_SECTION_IDS = ['catalog', 'categories', 'new', 'multiplayer'] as const;
 
 export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
 

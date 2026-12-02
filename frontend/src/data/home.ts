@@ -410,6 +410,24 @@ export const HOME_GAMES: HomeGame[] = [
   }),
 ];
 
+export const SHOWCASE_GAME_SLUGS = HOME_GAMES.map((game) => game.slug);
+
+export function sortShowcaseGames(games: HomeGame[]): HomeGame[] {
+  const order = new Map(
+    SHOWCASE_GAME_SLUGS.flatMap((slug, index) =>
+      slug === 'snake-multiplayer'
+        ? [
+            [slug, index] as const,
+            ['coil-rush', index] as const,
+          ]
+        : [[slug, index] as const]
+    )
+  );
+  return [...games].sort(
+    (a, b) => (order.get(a.slug) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.slug) ?? Number.MAX_SAFE_INTEGER)
+  );
+}
+
 const featuredBase = HOME_GAMES.find((game) => game.isFeatured) || HOME_GAMES[0];
 
 export const FEATURED_GAME: FeaturedGame = {

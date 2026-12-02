@@ -16,6 +16,16 @@ export function GameCardSkeleton() {
   );
 }
 
+export function ShowcaseCardSkeleton() {
+  return (
+    <div className="home-showcase-card">
+      <div className="home-showcase-link">
+        <Skeleton className="absolute inset-0 rounded-none" />
+      </div>
+    </div>
+  );
+}
+
 export function HomeHeroSkeleton() {
   return (
     <section className="relative isolate overflow-hidden min-h-[420px] md:min-h-[480px]">

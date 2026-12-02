@@ -15,3 +15,14 @@ coverage/
 redis-data/
 mongo-data/
 uploads/
+
+# Unity client
+unity/MultiGame/[Ll]ibrary/
+unity/MultiGame/[Tt]emp/
+unity/MultiGame/[Oo]bj/
+unity/MultiGame/[Bb]uild/
+unity/MultiGame/[Bb]uilds/
+unity/MultiGame/[Ll]ogs/
+unity/MultiGame/[Uu]ser[Ss]ettings/
+unity/MultiGame/MemoryCaptures/
+unity/*.log

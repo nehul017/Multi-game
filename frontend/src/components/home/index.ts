@@ -3,6 +3,8 @@ export { HomeHeader } from './HomeHeader';
 export { PublicHomeShell } from './PublicHomeShell';
 export { HeroSection } from './HeroSection';
 export { CategorySection } from './CategorySection';
+export { AllGamesShowcase } from './AllGamesShowcase';
+export { ShowcaseGameCard, PlatformPromoTile } from './ShowcaseGameCard';
 export { TrendingGames } from './TrendingGames';
 export { PopularGames } from './PopularGames';
 export { NewReleases } from './NewReleases';
